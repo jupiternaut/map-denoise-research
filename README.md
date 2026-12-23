@@ -1,16 +1,17 @@
 # Map Denoise Research
 
-**多视图证据驱动的多假设几何修订。** 更新于 **2026-10-14**。
+**多视图几何修订与缺失深度补全** · 更新于 **2026-12-23** · 部署默认仍为 `identity`。
 
-本仓库保存算法源码、冻结协议、正负结果、测试及修订记录。目前的几何主线是：利用照片与相机标定构造几种可能的表面解释，再决定保留原点还是接受修正。最近已实现收益选择、连续射线位置搜索，以及局部一／双表面逆深度混合回归。
+**新八景上，已有深度更准，最难的空位却补得更少。** 固定 25 个相机视角和 7 种光照，完整实验模型在 25,321 个可核验物体表面位置答对 20,211 个，比上轮变式复习多 494 个，大错少 22 个。在七光照零票且首层方法原本留空的 385 个位置，上轮补对 17 个，本轮只写入 4 个，全部正确。风险判断拒绝了很多本可用的解，暂不将实验模型设为默认。
 
-自研方法已支持**有条件的偏移恢复**，部署默认仍为 `identity`。A11–A14开始比较数学计算通路：自由构造快法、补回精确证书、提取旧法有效的联合相机约束。最新A15在同一批18个模拟世界上补齐纯容差对照，将四盒方法MSE从6.794984降至6.763968 mm²，略低于历史内部旧长流水线的6.781458；108个偏移输入仍为75改善、33不变、0恶化，18个正确输入全部保留。平均冷调用约0.87秒；缓存未带来显著加速。这是旧合成数据上的受控回放，逐输入仍有15个输给旧法，尚未建立真实场景迁移。此前真实旧场景的新证据配简单选择使MSE降低30.19%，仍新增两处好点损伤；10月1日官方COLMAP新物体迁移降低56.92%是成熟方法成绩。Windows / RTX5080交接包仍对应9月22日CPU版本。
+[阅读版本更替、设计依据与负结果](publication/DTU_DEPTH_20261223.md) · [源码与可复算数据](research_snapshots/2026-12-23-depth-completion/README.md) · [核验脚本](publication/verify_dtu_depth_20261223.py)
 
 ## 从这里开始
 
 | 你想做什么 | 入口 |
 |---|---|
-| 看最新A15：纯容差改善精度，定位证明复用的实际限制 | [报告](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/REPORT.md) · [逐输入结果](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/outputs/tolerance/METRICS.csv) · [开关成本](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/outputs/switches/PROFILE.json) · [发布与便携复核](publication/LOVELACE_A15_20261014.md) |
+| 看 12 月的几何补全与机器复习 | [从 114 个缺失位置到两次八景考试](publication/DTU_DEPTH_20261223.md) · [深度可辨识性](research_snapshots/2026-12-23-depth-completion/src/optics.py) · [配题、训练](research_snapshots/2026-12-23-depth-completion/src/fit.py) · [风险决策](research_snapshots/2026-12-23-depth-completion/src/solver.py) |
+| 回看 A15：纯容差改善精度，定位证明复用的实际限制 | [报告](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/REPORT.md) · [逐输入结果](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/outputs/tolerance/METRICS.csv) · [开关成本](research_snapshots/2026-10-14-proof-reuse/lovelace-proof-reuse-20261014T074405Z/outputs/switches/PROFILE.json) · [发布与便携复核](publication/LOVELACE_A15_20261014.md) |
 | 回看A14：把有效联合约束接到快速认证通路 | [报告](research_snapshots/2026-10-13-method-search/lovelace-joint-boundary-20261013T123336Z/REPORT.md) · [精确诊断](research_snapshots/2026-10-13-method-search/lovelace-joint-boundary-20261013T123336Z/DIAGNOSIS.md) · [推导](research_snapshots/2026-10-13-method-search/lovelace-joint-boundary-20261013T123336Z/JOINT_DERIVATION.md) · [发布与便携复核](publication/LOVELACE_METHODS_20261013.md) |
 | 看A12自由构造和A13精确认证是否真的有效 | [A12构造方法](research_snapshots/2026-10-13-method-search/lovelace-representation-search-20261013T080031Z/arms/free/METHOD.md) · [A12独立审查与结果](research_snapshots/2026-10-13-method-search/lovelace-representation-search-20261013T080031Z/EXPERIMENT_AUDIT.md) · [A13报告](research_snapshots/2026-10-13-method-search/lovelace-certified-boundary-20261013T093552Z/REPORT.md) |
 | 回看A10：更多修复、计算瓶颈与观测歧义 | [报告](research_snapshots/2026-10-13/lovelace-baseline-intervention-20261012T045547Z/continuous-tightening-1/REPORT.md) · [原始逐项CSV](research_snapshots/2026-10-13/lovelace-baseline-intervention-20261012T045547Z/continuous-tightening-1/outputs/tightening-v1/evaluation/ROWS.csv) · [发布与复核](publication/LOVELACE_20261013.md) |
@@ -19,21 +20,21 @@
 | 看10月8日结果：评分信息怎样转成修复 | [完整报告](research_snapshots/2026-10-08/decision-interface-20261008T052305Z/REPORT.md) · [确认原始结果](research_snapshots/2026-10-08/decision-interface-20261008T052305Z/confirmation/evaluation/RESULTS.csv) · [发布与便携核验](publication/DECISION_INTERFACE_20261008.md) |
 | 看本轮预定方案与实际执行 | [冻结计划](planning/decision-interface-20261008/refine-logs/EXPERIMENT_PLAN.md) · [已完成执行表](research_snapshots/2026-10-08/decision-interface-20261008T052305Z/refine-logs/EXPERIMENT_TRACKER.md) |
 | 看前轮混合像素：评分有用，为何行动失败 | [报告](research_snapshots/2026-10-08/mixed-pixel-20261008T041249Z/REPORT.md) · [原始结果](research_snapshots/2026-10-08/mixed-pixel-20261008T041249Z/evaluation/RESULTS.csv) · [三轮归档与便携核验](publication/MIXED_PIXEL_20261008.md) |
-| 看最新贡献消融：收益究竟来自哪里 | [完整报告](research_snapshots/2026-10-07/selector-attribution-20261007T180539Z/REPORT.md) · [逐项贡献](research_snapshots/2026-10-07/selector-attribution-20261007T180539Z/evaluation/ATTRIBUTION.csv) · [发布与复算](publication/SELECTOR_ATTRIBUTION_20261008.md) |
+| 看 10 月贡献消融：收益究竟来自哪里 | [完整报告](research_snapshots/2026-10-07/selector-attribution-20261007T180539Z/REPORT.md) · [逐项贡献](research_snapshots/2026-10-07/selector-attribution-20261007T180539Z/evaluation/ATTRIBUTION.csv) · [发布与复算](publication/SELECTOR_ATTRIBUTION_20261008.md) |
 | 看轨迹证据与条件数学构造 | [前轮报告](research_snapshots/2026-10-07/track-discrimination-20261007T160716Z/REPORT.md) · [理论](research_snapshots/2026-10-07/track-discrimination-20261007T160716Z/theory/THEORY.md) |
 | 看此前邻域区间支持回放 | [10月7日早期报告](research_snapshots/2026-10-07/plane-support-20261007T084206Z/REPORT.md) · [数学关系](research_snapshots/2026-10-07/plane-support-20261007T084206Z/theory/THEORY.md) · [发布与复算](publication/PLANE_SUPPORT_20261007.md) |
 | 阅读完整研究记忆书与对话、避免重复实验 | [GitBook完整入口](docs/research-book/README.md) · [目录](docs/research-book/SUMMARY.md) · [最新状态](docs/research-book/increment/docs/LATEST_STATE.md) |
-| 看最新冻结迁移及损伤账 | [10月1日实验报告](research_snapshots/2026-10-01/colmap-transfer-20260930T180000Z/REPORT.md) · [原始指标](research_snapshots/2026-10-01/colmap-transfer-20260930T180000Z/evaluation/RESULTS.json) · [发布说明](publication/TRANSFER_20261001.md) |
+| 看 10 月初冻结迁移及损伤账 | [10月1日实验报告](research_snapshots/2026-10-01/colmap-transfer-20260930T180000Z/REPORT.md) · [原始指标](research_snapshots/2026-10-01/colmap-transfer-20260930T180000Z/evaluation/RESULTS.json) · [发布说明](publication/TRANSFER_20261001.md) |
 | 在 Windows 上交给 Codex 开发 | [启动提示词](handoffs/v28-windows-5080/START_WINDOWS.md) · [完整交接 ZIP](https://github.com/jupiternaut/map-denoise-research/raw/8666e3ffee09a3a1a105fa523ed94ae2218fde01/handoffs/v28-windows-5080.zip) |
 | 看工具架构与验收范围 | [架构](handoffs/v28-windows-5080/ARCHITECTURE.md) · [实施任务](handoffs/v28-windows-5080/TASK.md) · [验收标准](handoffs/v28-windows-5080/ACCEPTANCE.md) |
 | 看最近七轮实验及发布范围 | [9 月 26 日实验导航与 9 月 28 日发布说明](publication/REPLAY_20260928.md) |
-| 看最新多表面构造 | [报告](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/REPORT.md) · [数学模型](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/MODEL.md) · [机制分类与数学定位](publication/METHOD_POSITIONING_20260928.md) |
-| 复查最新原始指标 | [METRICS.csv](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/run_evidence/evaluation/METRICS.csv) · [汇总](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/run_evidence/evaluation/SUMMARY.json) |
+| 看 9 月多表面构造 | [报告](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/REPORT.md) · [数学模型](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/MODEL.md) · [机制分类与数学定位](publication/METHOD_POSITIONING_20260928.md) |
+| 复查 9 月原始指标 | [METRICS.csv](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/run_evidence/evaluation/METRICS.csv) · [汇总](research_snapshots/2026-09-26/multisurface-field-lab-20260926T102842Z/run_evidence/evaluation/SUMMARY.json) |
 | 看先前冻结方法的确认实验 | [9 月 22 日完整报告](research_snapshots/2026-09-22/closeout-confirmation-20260922T133739Z/EXPERIMENT_REPORT.md) · [协议](research_snapshots/2026-09-22/closeout-confirmation-20260922T133739Z/EXPERIMENT_PROTOCOL.md) · [执行口径](research_snapshots/2026-09-22/closeout-confirmation-20260922T133739Z/EXECUTION_NOTE.md) |
 | 阅读当前 CPU 实现 | [包说明](handoffs/v28-windows-5080/reference/package/README.md) · [运行时](handoffs/v28-windows-5080/reference/package/v28_closeout/runtime.py) · [表面假设评分](handoffs/v28-windows-5080/reference/package/v28_closeout/surfacelet.py) |
 | 阅读元研究与历史探索 | [元研究导航](meta_research/README.md) · [V23–V25 / CPR / 精确搜索](PROGRESS_20260916.md) · [V19–V22](PROGRESS_V22.md) |
 
-## A15最新进展：细化停止尺度消除多数比较损失
+## 10 月 14 日 · A15 调整停止尺度
 
 保持四相机盒的定义、顺序、门控和证书逻辑完全不变，只将深度容差从0.025改成0.001 mm。18世界、108偏移输入的MSE从6.794984降至6.763968 mm²（再降低0.45645%），两臂均18/18正确输入不动、真深度全部覆盖，全部正常达到停止尺度，没有6秒预算截断。旧joint对fine的38个损失全部消除，对legacy@24的52个损失剩15个；平均误差略低于旧长配置，但仍不是逐输入全胜。
 
@@ -274,7 +275,13 @@ ZIP SHA-256：`6c4f5c1aea8ed74960c3271f164ec75eed7a97a4a81f3a29367bdf4be7cd3139`
 
 ## 最小检查与复现状态
 
-最新贡献消融仅需Python标准库即可核对发布哈希、8704行逐点指标与五组贡献分解；加 `--replay` 用归档输入重现336个策略选择。公开复算不读取原机数据，不重建照片匹配，也不重新查激光：
+12 月快照可用 Python 标准库核对历史分母、训练与考试划分、同一位置的进退及同量写入结果。该命令复算公开计数，不需要 GPU 或原始图像。
+
+```bash
+python -B publication/verify_dtu_depth_20261223.py
+```
+
+10 月的贡献消融仅需Python标准库即可核对发布哈希、8704行逐点指标与五组贡献分解；加 `--replay` 用归档输入重现336个策略选择。公开复算不读取原机数据，不重建照片匹配，也不重新查激光：
 
 ```bash
 python -B publication/verify_selector_attribution_20261008.py
@@ -340,6 +347,7 @@ python -B handoffs/v28-windows-5080/reference/tests/test_runtime.py
 
 | 位置 | 内容 |
 |---|---|
+| `research_snapshots/2026-12-23-depth-completion/` | 连续几何、光学信息、错题复习、风险决策的研究源码与轻量结果 |
 | `docs/research-book/` | 完整研究记忆书、公开可见对话、增量与更正链、可移植阅读页及维护代码 |
 | `research_snapshots/2026-10-01/` | 相机更正、官方MVS对照与新物体迁移的代码、协议、轻量工件、图和审计 |
 | `handoffs/v28-windows-5080/` | 当前工程交接及可独立核验的 CPU 参考包 |
@@ -352,6 +360,6 @@ python -B handoffs/v28-windows-5080/reference/tests/test_runtime.py
 
 这是研究与工程交接仓库，不是全部磁盘数据的备份。原始点云/照片、第三方数据包、运行环境及大部分逐点二进制输出未收录；完整历史回放仍可能需要原机材料和路径配置。冻结模型已包含在当前参考包中。
 
-文件来源、哈希和排除范围见 [最新回放发布清单](publication/REPLAY_20260928_MANIFEST.json)、[确认实验发布清单](publication/CLOSEOUT_20260922_MANIFEST.json)、[Windows 交接发布说明](publication/WINDOWS_HANDOFF_20260922.md)及[旧公开快照说明](publication/README.md)。历史封存清单可能包含未发布文件，不能把“公开子集完整”当作“所有原始运行材料齐备”。
+文件来源、哈希和排除范围见 [12 月发布清单](publication/DTU_DEPTH_20261223_MANIFEST.json)、[9 月回放发布清单](publication/REPLAY_20260928_MANIFEST.json)、[确认实验发布清单](publication/CLOSEOUT_20260922_MANIFEST.json)、[Windows 交接发布说明](publication/WINDOWS_HANDOFF_20260922.md)及[旧公开快照说明](publication/README.md)。历史封存清单可能包含未发布文件，不能把“公开子集完整”当作“所有原始运行材料齐备”。
 
 原始协议、报告及负结果不覆盖；README 只负责导航与当前状态。第三方代码、数据和模型仍遵循其各自许可，本页不新增授权或许可。
